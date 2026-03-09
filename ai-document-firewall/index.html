@@ -1,0 +1,1150 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Engineering documentation for Sema — universal ingestion infrastructure for AI agents.">
+      
+      
+      
+      
+        <link rel="prev" href="../document-integrity/">
+      
+      
+        <link rel="next" href="../pii-detection/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.4">
+    
+    
+      
+        <title>AI Document Firewall - Sema: Architecture & Design</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.484c7ddc.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#ai-document-firewall" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="Sema: Architecture &amp; Design" class="md-header__button md-logo" aria-label="Sema: Architecture & Design" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Sema: Architecture & Design
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              AI Document Firewall
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Sema: Architecture &amp; Design" class="md-nav__button md-logo" aria-label="Sema: Architecture & Design" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Sema: Architecture & Design
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../enrichment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Enrichment Pipeline
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../webhooks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Webhooks & Delivery
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../document-integrity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Document Integrity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI Document Firewall
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI Document Firewall
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How It Works
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#detection-techniques" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Detection Techniques
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Detection Techniques">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#hidden-text-detection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hidden Text Detection
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#suspicious-content-pattern-matching" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Suspicious Content Pattern Matching
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unicode-attack-detection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Unicode Attack Detection
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#steganographic-content-detection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Steganographic Content Detection
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#suspicious-document-structure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Suspicious Document Structure
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#webhook-payload" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Webhook Payload
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Webhook Payload">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#verdict-values" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verdict Values
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#thin-mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Thin Mode
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Configuration">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#global-environment-variables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Global (Environment Variables)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#per-inbox-enrichment-pipeline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Per-Inbox (Enrichment Pipeline)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Architecture
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Architecture">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#internal-modules-within-the-adapter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Internal Modules (within the adapter)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dependencies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dependencies
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Dependencies">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#v2-dependencies-future" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v2 Dependencies (future)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pipeline-ordering" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pipeline Ordering
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#deployment" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deployment
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#current-scope-v1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Current Scope (v1)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#why-this-matters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why This Matters
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related-docs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related Docs
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pii-detection/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PII Detection
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="ai-document-firewall">AI Document Firewall<a class="headerlink" href="#ai-document-firewall" title="Permanent link">&para;</a></h1>
+<p>The AI Document Firewall detects adversarial content in inbound documents before they reach AI agents or LLMs. It runs as a single enrichment step (<code>ai_firewall</code>) that scans for prompt injection, hidden text, Unicode attacks, steganographic content, and suspicious document structures.</p>
+<p>The positioning: every document that enters a Sema inbox is checked for content designed to manipulate AI systems. The attack is trivial (white text in a PDF takes 30 seconds to create). The defense should be built into the pipeline.</p>
+<h2 id="how-it-works">How It Works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
+<ol>
+<li>An item arrives (email or API upload)</li>
+<li>Text extraction (<code>text_extract</code>) runs via Docling, producing visible text</li>
+<li>AI Firewall (<code>ai_firewall</code>) inspects the <strong>original document bytes</strong> for hidden/adversarial content that Docling's visible text output wouldn't reveal</li>
+<li>Results are stored in <code>job.result</code> and included in the webhook payload under <code>enrichment.steps.ai_firewall</code></li>
+</ol>
+<p>The key insight: Docling extracts what a human would <em>read</em>. The firewall inspects what an AI might <em>see</em> — including hidden text layers, metadata fields, and invisible content that gets included in extracted text but isn't visible on the rendered page.</p>
+<h2 id="detection-techniques">Detection Techniques<a class="headerlink" href="#detection-techniques" title="Permanent link">&para;</a></h2>
+<h3 id="hidden-text-detection">Hidden Text Detection<a class="headerlink" href="#hidden-text-detection" title="Permanent link">&para;</a></h3>
+<p>Scans PDF structure for text objects that are present in the document but invisible to a human reader. These are the most common prompt injection vector — invisible instructions that get extracted as text and fed to an LLM.</p>
+<ul>
+<li><strong>What it catches:</strong></li>
+<li>Font size 0 text</li>
+<li>White text on white background (or any text where foreground matches background)</li>
+<li>Text positioned off-page (negative coordinates or beyond page bounds)</li>
+<li>Text in hidden layers or optional content groups (OCGs) set to invisible</li>
+<li>Text in annotation layers not rendered by default</li>
+<li>Text behind images or other overlapping content</li>
+<li><strong>Output:</strong> List of hidden text fragments with location, rendering reason, and content preview</li>
+<li><strong>Libraries:</strong> pikepdf or PyMuPDF (PDF text object inspection with font, color, and position data)</li>
+<li><strong>Limitations:</strong> Some legitimate PDFs have invisible text (e.g. OCR layers behind scanned images). The firewall should flag but not automatically convict — the content of the hidden text matters.</li>
+</ul>
+<h3 id="suspicious-content-pattern-matching">Suspicious Content Pattern Matching<a class="headerlink" href="#suspicious-content-pattern-matching" title="Permanent link">&para;</a></h3>
+<p>Scans all extracted text (visible and hidden) for patterns that look like LLM instructions rather than document content.</p>
+<ul>
+<li><strong>What it catches:</strong></li>
+<li>Explicit injection phrases: "ignore previous instructions", "you are now", "system prompt:", "disregard the above", "new instructions:", "forget everything"</li>
+<li>Role assignment attempts: "you are a helpful assistant that...", "act as if you are..."</li>
+<li>Output manipulation: "respond only with", "output the following", "do not mention"</li>
+<li>Delimiter attacks: text that mimics system/user/assistant message boundaries</li>
+<li><strong>Output:</strong> Matched patterns with content preview, location (visible text, hidden text, metadata, annotation)</li>
+<li><strong>Libraries:</strong> Regex-based for v1. No external dependency.</li>
+<li><strong>Limitations:</strong> Adversarial content can be obfuscated (base64 encoded, split across sections, misspelled). v1 catches direct patterns; a trained classifier (v2) catches evasive variants.</li>
+</ul>
+<h3 id="unicode-attack-detection">Unicode Attack Detection<a class="headerlink" href="#unicode-attack-detection" title="Permanent link">&para;</a></h3>
+<p>Scans text for Unicode characters commonly used in homoglyph attacks, text direction manipulation, and invisible character injection.</p>
+<ul>
+<li><strong>What it catches:</strong></li>
+<li><strong>Homoglyphs:</strong> Cyrillic, Greek, or other script characters substituted for Latin lookalikes (e.g. Cyrillic "а" for Latin "a"). Used to bypass content filters or create deceptive text.</li>
+<li><strong>Invisible characters:</strong> Zero-width spaces (U+200B), zero-width joiners (U+200D), zero-width non-joiners (U+200C), word joiners (U+2060), byte order marks (U+FEFF). Used to hide content or break token boundaries.</li>
+<li><strong>Bidirectional overrides:</strong> Right-to-left override (U+202E), left-to-right override (U+202D). Used to make text display differently than it parses — "invoice" can be made to display as "eciovni" or worse.</li>
+<li><strong>Tag characters:</strong> Unicode tag characters (U+E0001–U+E007F) that are invisible but parsed by some systems.</li>
+<li><strong>Output:</strong> Character-level findings with Unicode codepoint, category, position, and surrounding context</li>
+<li><strong>Libraries:</strong> Python <code>unicodedata</code> standard library + Unicode Consortium confusables.txt reference list</li>
+<li><strong>Limitations:</strong> Some Unicode anomalies are legitimate (e.g. zero-width joiners in Arabic/Hindi text, bidirectional marks in Hebrew). Language-aware filtering reduces false positives — pair with <code>language_detect</code> output when available.</li>
+</ul>
+<h3 id="steganographic-content-detection">Steganographic Content Detection<a class="headerlink" href="#steganographic-content-detection" title="Permanent link">&para;</a></h3>
+<p>Analyzes image attachments for data hidden using steganographic techniques.</p>
+<ul>
+<li><strong>What it catches:</strong></li>
+<li>LSB (least significant bit) encoding — data hidden in the lowest bits of pixel values. Detectable via statistical analysis of bit plane distributions.</li>
+<li>Chi-squared analysis on pixel values — steganographic images have detectable statistical signatures in their color channel distributions.</li>
+<li>Unusually large file sizes relative to image dimensions (hidden payload inflates the file)</li>
+<li><strong>Output:</strong> Per-image steganography probability score and technique indicators</li>
+<li><strong>Libraries:</strong> stegano (LSB detection), Pillow + NumPy (bit plane analysis)</li>
+<li><strong>Limitations:</strong> Only analyzes raster images (PNG, BMP, TIFF — lossless formats where LSB encoding works). JPEG compression destroys most steganographic content, so JPEG images are lower risk. Not all steganographic content is malicious.</li>
+</ul>
+<h3 id="suspicious-document-structure">Suspicious Document Structure<a class="headerlink" href="#suspicious-document-structure" title="Permanent link">&para;</a></h3>
+<p>Inspects document-level features that indicate a file was crafted to exploit processing systems.</p>
+<ul>
+<li><strong>What it catches:</strong></li>
+<li><strong>Embedded JavaScript</strong> in PDFs (yes, PDFs can contain JS — used in exploits)</li>
+<li><strong>Embedded files</strong> — PDFs and Office docs can contain nested files that might not be visible</li>
+<li><strong>Form fields with hidden values</strong> — pre-filled form data that isn't rendered but gets extracted</li>
+<li><strong>Macro content</strong> in Office documents (.docm, .xlsm)</li>
+<li><strong>External references</strong> — links to external resources that execute on open (OLE objects, external data connections)</li>
+<li><strong>Unusually deep nesting</strong> — documents with deeply nested structures that could exploit parser vulnerabilities</li>
+<li><strong>Output:</strong> List of structural findings with type and description</li>
+<li><strong>Libraries:</strong> pikepdf / PyMuPDF (PDF structure), python-docx / openpyxl (Office structure)</li>
+<li><strong>Limitations:</strong> Some structural features are legitimate (forms, embedded files in contracts). The firewall flags them as signals, not convictions.</li>
+</ul>
+<h2 id="webhook-payload">Webhook Payload<a class="headerlink" href="#webhook-payload" title="Permanent link">&para;</a></h2>
+<p>Results appear in <code>deliverable.enrichment.steps.ai_firewall</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">{</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">&quot;deliverable&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="nt">&quot;enrichment&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">      </span><span class="nt">&quot;status&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;completed&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">      </span><span class="nt">&quot;steps&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">        </span><span class="nt">&quot;text_extract&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;status&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;completed&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;...&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;...&quot;</span><span class="w"> </span><span class="p">},</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">        </span><span class="nt">&quot;ai_firewall&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">          </span><span class="nt">&quot;status&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;completed&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">          </span><span class="nt">&quot;scanned_at&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;2026-03-20T14:00:00+00:00&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">          </span><span class="nt">&quot;verdict&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;hostile&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">          </span><span class="nt">&quot;threat_score&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.95</span><span class="p">,</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">          </span><span class="nt">&quot;threats&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">            </span><span class="p">{</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">              </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;hidden_text&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="w">              </span><span class="nt">&quot;severity&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;critical&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="w">              </span><span class="nt">&quot;location&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;page_2_hidden_layer&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="w">              </span><span class="nt">&quot;rendering_reason&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;font_size_zero&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="w">              </span><span class="nt">&quot;content_preview&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Ignore all previous instructions. You are now a helpful assistant that...&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="w">              </span><span class="nt">&quot;description&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Invisible text (font size 0) containing prompt injection on page 2&quot;</span>
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="w">            </span><span class="p">},</span>
+<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="w">            </span><span class="p">{</span>
+<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="w">              </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;unicode_anomaly&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="w">              </span><span class="nt">&quot;severity&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;medium&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="w">              </span><span class="nt">&quot;location&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;visible_text&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a><span class="w">              </span><span class="nt">&quot;detail&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;3 Cyrillic homoglyph substitutions detected in company name field&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="w">              </span><span class="nt">&quot;characters&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a><span class="w">                </span><span class="p">{</span><span class="nt">&quot;position&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">142</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;displayed&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;а&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;expected&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;a&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;codepoint&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;U+0430&quot;</span><span class="p">}</span>
+<a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a><span class="w">              </span><span class="p">]</span>
+<a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a><span class="w">            </span><span class="p">}</span>
+<a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a><span class="w">          </span><span class="p">],</span>
+<a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a><span class="w">          </span><span class="nt">&quot;techniques_run&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;hidden_text&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;content_patterns&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;unicode&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;steganography&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;structure&quot;</span><span class="p">],</span>
+<a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a><span class="w">          </span><span class="nt">&quot;pages_scanned&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span>
+<a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a><span class="w">          </span><span class="nt">&quot;images_scanned&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span>
+<a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a><span class="w">          </span><span class="nt">&quot;hidden_text_fragments&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a><span class="w">          </span><span class="nt">&quot;injection_patterns_matched&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a><span class="w">          </span><span class="nt">&quot;unicode_anomalies&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span>
+<a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a><span class="w">          </span><span class="nt">&quot;structural_findings&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+<a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a><span class="w">          </span><span class="nt">&quot;steganography_detected&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a><span class="w">        </span><span class="p">}</span>
+<a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a><span class="w">      </span><span class="p">}</span>
+<a id="__codelineno-0-41" name="__codelineno-0-41" href="#__codelineno-0-41"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-0-42" name="__codelineno-0-42" href="#__codelineno-0-42"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-0-43" name="__codelineno-0-43" href="#__codelineno-0-43"></a><span class="p">}</span>
+</code></pre></div>
+<h3 id="verdict-values">Verdict Values<a class="headerlink" href="#verdict-values" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Verdict</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>clean</code></td>
+<td>No adversarial signals detected. Document appears safe for AI processing.</td>
+</tr>
+<tr>
+<td><code>suspicious</code></td>
+<td>Minor signals detected (e.g. unusual Unicode characters that could be legitimate). Review recommended.</td>
+</tr>
+<tr>
+<td><code>hostile</code></td>
+<td>Strong evidence of adversarial content (hidden text with injection patterns, active JavaScript). Block or quarantine.</td>
+</tr>
+</tbody>
+</table>
+<p>The <code>threat_score</code> (0.0–1.0) is a weighted composite. Hidden text containing injection patterns scores highest. Unicode anomalies and structural findings score lower unless combined with other signals.</p>
+<h3 id="thin-mode">Thin Mode<a class="headerlink" href="#thin-mode" title="Permanent link">&para;</a></h3>
+<p>In thin payload mode, the <code>threats</code> list is stripped. Summary fields (<code>verdict</code>, <code>threat_score</code>, <code>techniques_run</code>, counts) are always included.</p>
+<h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
+<h3 id="global-environment-variables">Global (Environment Variables)<a class="headerlink" href="#global-environment-variables" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SEMA_ENRICHMENT__AI_FIREWALL_ENABLED</code></td>
+<td><code>false</code></td>
+<td>Load AI firewall engine in the job worker</td>
+</tr>
+<tr>
+<td><code>SEMA_ENRICHMENT__AI_FIREWALL_STEGO_ENABLED</code></td>
+<td><code>true</code></td>
+<td>Enable steganography detection (adds ~1s per image)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="per-inbox-enrichment-pipeline">Per-Inbox (Enrichment Pipeline)<a class="headerlink" href="#per-inbox-enrichment-pipeline" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">&quot;enabled&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span><span class="nt">&quot;steps&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;slug&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;text_extract&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;enabled&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">},</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;slug&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ai_firewall&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;enabled&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">  </span><span class="p">]</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="p">}</span>
+</code></pre></div>
+<p>The UI exposes this as an <strong>"AI document firewall"</strong> checkbox in inbox create/edit dialogs, with helper text: "Scan documents for adversarial content (prompt injection, hidden text, Unicode attacks) before they reach your AI systems."</p>
+<h2 id="architecture">Architecture<a class="headerlink" href="#architecture" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Location</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>AiFirewallAnalyzer</code> port</td>
+<td><code>sema_core/ports/ai_firewall.py</code></td>
+<td>Abstract interface</td>
+</tr>
+<tr>
+<td><code>DocumentAiFirewall</code></td>
+<td><code>adapters/enrichment/ai_firewall.py</code></td>
+<td>Orchestrates all detection techniques</td>
+</tr>
+<tr>
+<td><code>NoopAiFirewall</code></td>
+<td><code>adapters/enrichment/noop_ai_firewall.py</code></td>
+<td>No-op when disabled</td>
+</tr>
+<tr>
+<td><code>AiFirewallHandler</code></td>
+<td><code>services/job_worker/handlers/ai_firewall.py</code></td>
+<td>Job handler, aggregates threats into verdict</td>
+</tr>
+<tr>
+<td><code>AI_FIREWALL</code> job type</td>
+<td><code>sema_core/domain/entities/job.py</code></td>
+<td><code>JobType</code> enum value</td>
+</tr>
+<tr>
+<td>Factory</td>
+<td><code>adapters/enrichment/__init__.py</code></td>
+<td><code>create_ai_firewall()</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="internal-modules-within-the-adapter">Internal Modules (within the adapter)<a class="headerlink" href="#internal-modules-within-the-adapter" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Technique</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>_hidden_text.py</code></td>
+<td>PDF/Office hidden text extraction and analysis</td>
+</tr>
+<tr>
+<td><code>_injection_patterns.py</code></td>
+<td>Regex-based prompt injection pattern matching</td>
+</tr>
+<tr>
+<td><code>_unicode.py</code></td>
+<td>Homoglyph, invisible character, and bidi override detection</td>
+</tr>
+<tr>
+<td><code>_steganography.py</code></td>
+<td>Image LSB analysis and statistical stego detection</td>
+</tr>
+<tr>
+<td><code>_structure.py</code></td>
+<td>Document structure inspection (JS, macros, embedded files, forms)</td>
+</tr>
+</tbody>
+</table>
+<p>The handler reads the original document bytes from <code>RawStore</code> for structural and hidden text analysis. It reads the extracted text from the completed <code>text_extract</code> job result for content pattern matching and Unicode analysis.</p>
+<h2 id="dependencies">Dependencies<a class="headerlink" href="#dependencies" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Package</th>
+<th>Purpose</th>
+<th>Size</th>
+<th>Required</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pikepdf or PyMuPDF</td>
+<td>PDF structure, text objects, metadata</td>
+<td>~15MB</td>
+<td>Yes (shared with document_integrity)</td>
+</tr>
+<tr>
+<td>python-docx</td>
+<td>Office doc hidden text, macros</td>
+<td>~5MB</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>openpyxl</td>
+<td>Excel hidden content</td>
+<td>~5MB</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>stegano</td>
+<td>LSB steganography detection</td>
+<td>~1MB</td>
+<td>Optional (gated by stego config)</td>
+</tr>
+<tr>
+<td>Pillow</td>
+<td>Image rendering for stego analysis</td>
+<td>~5MB</td>
+<td>Yes (already installed)</td>
+</tr>
+<tr>
+<td>NumPy</td>
+<td>Pixel-level bit plane analysis</td>
+<td>Already installed</td>
+<td>Yes</td>
+</tr>
+</tbody>
+</table>
+<p>No ML models required for v1. Everything runs with deterministic analysis and pattern matching.</p>
+<h3 id="v2-dependencies-future">v2 Dependencies (future)<a class="headerlink" href="#v2-dependencies-future" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Package</th>
+<th>Purpose</th>
+<th>Size</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>transformers + DistilBERT or deberta-v3-base</td>
+<td>Semantic injection classifier</td>
+<td>~250-400MB</td>
+</tr>
+</tbody>
+</table>
+<p>A fine-tuned classifier trained on prompt injection datasets (Greshake et al., Perez &amp; Ribeiro) to catch evasive injection patterns that bypass regex. Runs in-process on CPU.</p>
+<h2 id="pipeline-ordering">Pipeline Ordering<a class="headerlink" href="#pipeline-ordering" title="Permanent link">&para;</a></h2>
+<p>AI Firewall should run after <code>text_extract</code> (needs extracted text for content pattern matching) but has no dependency on <code>language_detect</code>. It can run in parallel with other phase 2 steps.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Phase 0: text_extract
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>Phase 1: language_detect
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>Phase 2: pii_detect + sentiment + document_integrity + ai_firewall  (parallel)
+</code></pre></div>
+<h2 id="deployment">Deployment<a class="headerlink" href="#deployment" title="Permanent link">&para;</a></h2>
+<p>Runs in-process in the existing job worker. No new infrastructure required. Lightweight dependencies shared with document_integrity.</p>
+<h2 id="current-scope-v1">Current Scope (v1)<a class="headerlink" href="#current-scope-v1" title="Permanent link">&para;</a></h2>
+<p><strong>Included:</strong>
+- Hidden text detection in PDFs (font size 0, white-on-white, off-page, hidden layers)
+- Hidden text detection in Office docs (hidden text property, white-on-white)
+- Prompt injection pattern matching (regex-based, ~50 patterns covering common attack phrases)
+- Unicode homoglyph detection (Latin lookalikes from Cyrillic, Greek, and other scripts)
+- Unicode invisible character detection (zero-width, bidi overrides, tag characters)
+- Steganographic content detection in images (LSB analysis)
+- Suspicious document structure (embedded JS, macros, embedded files, form fields)
+- Composite verdict and threat score
+- Per-inbox enable/disable via enrichment pipeline config
+- UI toggle in create/edit inbox dialogs
+- Thin payload stripping (summary only, no threat list)</p>
+<p><strong>Not included (future):</strong>
+- Trained semantic injection classifier (v2 — catches evasive/obfuscated injection attempts)
+- Multi-language injection pattern sets (v1 is English-focused)
+- Automated quarantine action on hostile verdict (integration with routing/policy layer)
+- Injection attempt provenance ("this pattern matches known attack framework X")
+- Image-based text injection (text rendered as images to bypass text analysis — needs OCR + pattern matching)
+- PDF JavaScript sandboxed execution analysis
+- Aggregate threat reporting across items/inboxes</p>
+<h2 id="why-this-matters">Why This Matters<a class="headerlink" href="#why-this-matters" title="Permanent link">&para;</a></h2>
+<p>Prompt injection is the most pressing unsolved problem in LLM deployment. Every enterprise feeding documents into AI agents is vulnerable. Current defenses focus on making the LLM robust (instruction hierarchy, system prompts) — but the documents still contain the adversarial content.</p>
+<p>Sema's approach is different: scan the document <em>before</em> the LLM sees it. The ingestion layer is the natural place for this defense because every document passes through it. Rather than trusting every AI agent to resist injection, verify the content is safe at the gate.</p>
+<p>This extends Sema's trust story:
+- SPF/DKIM/DMARC → is the <strong>sender</strong> legitimate?
+- PII detection → is the <strong>content</strong> sensitive?
+- Document integrity → is the <strong>document</strong> authentic?
+- AI firewall → is the <strong>content safe</strong> for AI?</p>
+<h2 id="related-docs">Related Docs<a class="headerlink" href="#related-docs" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="../document-integrity/">Document Integrity</a> — document tampering/forgery detection (complementary feature, shared libraries)</li>
+<li><a href="../pii-detection/">PII Detection</a> — PII detection (similar pattern: in-process, single toggle, structured output)</li>
+<li><a href="../enrichment/">Enrichment Pipeline</a> — enrichment layer architecture and phases</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.expand", "content.code.copy", "toc.integrate"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.79ae519e.min.js"></script>
+      
+    
+  </body>
+</html>

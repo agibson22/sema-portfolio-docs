@@ -1,0 +1,1081 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Engineering documentation for Sema — universal ingestion infrastructure for AI agents.">
+      
+      
+      
+      
+        <link rel="prev" href="../webhooks/">
+      
+      
+        <link rel="next" href="../ai-document-firewall/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.4">
+    
+    
+      
+        <title>Document Integrity - Sema: Architecture & Design</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.484c7ddc.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#document-integrity" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="Sema: Architecture &amp; Design" class="md-header__button md-logo" aria-label="Sema: Architecture & Design" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Sema: Architecture & Design
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Document Integrity
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Sema: Architecture &amp; Design" class="md-nav__button md-logo" aria-label="Sema: Architecture & Design" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Sema: Architecture & Design
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../enrichment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Enrichment Pipeline
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../webhooks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Webhooks & Delivery
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Document Integrity
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Document Integrity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How It Works
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#forensic-techniques" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Forensic Techniques
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Forensic Techniques">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#error-level-analysis-ela" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Error Level Analysis (ELA)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#metadata-forensics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Metadata Forensics
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#digital-signature-validation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Digital Signature Validation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#benfords-law-analysis" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Benford's Law Analysis
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#visual-anomaly-detection-ai" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Visual Anomaly Detection (AI)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#webhook-payload" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Webhook Payload
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Webhook Payload">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#verdict-values" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verdict Values
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#thin-mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Thin Mode
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Configuration">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#global-environment-variables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Global (Environment Variables)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#per-inbox-enrichment-pipeline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Per-Inbox (Enrichment Pipeline)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Architecture
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Architecture">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#internal-modules-within-the-adapter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Internal Modules (within the adapter)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dependencies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dependencies
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pipeline-ordering" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pipeline Ordering
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#deployment" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deployment
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#current-scope-v1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Current Scope (v1)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related-docs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related Docs
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ai-document-firewall/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI Document Firewall
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pii-detection/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PII Detection
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="document-integrity">Document Integrity<a class="headerlink" href="#document-integrity" title="Permanent link">&para;</a></h1>
+<p>Document integrity detection analyzes inbound documents for signs of tampering, fabrication, or manipulation. It runs as a single enrichment step (<code>document_integrity</code>) that combines multiple forensic techniques and produces a unified risk verdict.</p>
+<h2 id="how-it-works">How It Works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
+<ol>
+<li>An item arrives (email or API upload)</li>
+<li>Text extraction (<code>text_extract</code>) runs via Docling, producing text and table data</li>
+<li>Document integrity (<code>document_integrity</code>) runs multiple forensic checks on the original file and the extracted content</li>
+<li>Results are stored in <code>job.result</code> and included in the webhook payload under <code>enrichment.steps.document_integrity</code></li>
+</ol>
+<p>The step analyzes the <strong>original document bytes</strong> (not just the extracted text) because forensic signals live in compression artifacts, metadata, and pixel-level patterns that text extraction discards.</p>
+<h2 id="forensic-techniques">Forensic Techniques<a class="headerlink" href="#forensic-techniques" title="Permanent link">&para;</a></h2>
+<h3 id="error-level-analysis-ela">Error Level Analysis (ELA)<a class="headerlink" href="#error-level-analysis-ela" title="Permanent link">&para;</a></h3>
+<p>Renders each page of a PDF (or the image itself) and re-saves it at a known JPEG quality level, then compares the original and re-saved versions pixel by pixel. Regions that were edited after the original was created have different compression characteristics and show up as anomalies.</p>
+<ul>
+<li><strong>What it catches:</strong> Altered numbers, pasted-in text blocks, swapped images, modified signatures</li>
+<li><strong>Output:</strong> Per-page anomaly score + bounding boxes for suspicious regions</li>
+<li><strong>Libraries:</strong> Pillow (render + re-compress), NumPy (pixel-level diff)</li>
+<li><strong>Limitations:</strong> Only works on raster content (rendered PDF pages, images). False positives on legitimately composited documents. Not effective on plain text or HTML.</li>
+</ul>
+<h3 id="metadata-forensics">Metadata Forensics<a class="headerlink" href="#metadata-forensics" title="Permanent link">&para;</a></h3>
+<p>Inspects document metadata for internal inconsistencies that suggest post-creation modification.</p>
+<ul>
+<li><strong>What it catches:</strong></li>
+<li>Creation date after modification date</li>
+<li>Creator software vs last-modified software mismatch (e.g. created by "Microsoft Word" but last modified by "LibreOffice" or an unknown tool)</li>
+<li>Incremental saves that indicate post-signing edits in PDFs</li>
+<li>Embedded font mismatches across pages (different font versions on different pages suggest spliced content)</li>
+<li><strong>Output:</strong> List of metadata signals with descriptions</li>
+<li><strong>Libraries:</strong> pikepdf or PyMuPDF (PDF metadata + structure), python-docx (Office metadata)</li>
+<li><strong>Limitations:</strong> Metadata can be stripped or spoofed. Absence of metadata is itself a signal but not conclusive.</li>
+</ul>
+<h3 id="digital-signature-validation">Digital Signature Validation<a class="headerlink" href="#digital-signature-validation" title="Permanent link">&para;</a></h3>
+<p>For signed PDFs, verifies that the document content hasn't been modified after signing.</p>
+<ul>
+<li><strong>What it catches:</strong> Post-signature modifications, broken certificate chains, expired signing certificates</li>
+<li><strong>Output:</strong> Signature status (<code>valid</code>, <code>broken</code>, <code>expired</code>, <code>none</code>)</li>
+<li><strong>Libraries:</strong> pyhanko (PDF signature verification)</li>
+<li><strong>Limitations:</strong> Only applies to digitally signed PDFs. Most documents aren't signed.</li>
+</ul>
+<h3 id="benfords-law-analysis">Benford's Law Analysis<a class="headerlink" href="#benfords-law-analysis" title="Permanent link">&para;</a></h3>
+<p>Analyzes the distribution of leading digits in numeric data extracted from document tables. Naturally occurring financial data follows Benford's Law (first digit is "1" ~30% of the time, "9" ~4.6% of the time). Fabricated numbers deviate from this distribution because humans are bad at generating naturally-distributed random data.</p>
+<ul>
+<li><strong>What it catches:</strong> Fabricated financial figures, invented invoice line items, made-up statistical data</li>
+<li><strong>Output:</strong> Observed vs expected digit distribution, chi-squared statistic, p-value</li>
+<li><strong>Libraries:</strong> scipy (chi-squared test), uses table data already extracted by Docling</li>
+<li><strong>Limitations:</strong> Requires sufficient numeric data (at least ~50 values) to be statistically meaningful. Some legitimate datasets don't follow Benford's Law (e.g. assigned numbers like zip codes, phone numbers).</li>
+</ul>
+<h3 id="visual-anomaly-detection-ai">Visual Anomaly Detection (AI)<a class="headerlink" href="#visual-anomaly-detection-ai" title="Permanent link">&para;</a></h3>
+<p>Runs a small vision-language model on rendered document pages to detect visual inconsistencies that rule-based analysis can't express.</p>
+<ul>
+<li><strong>What it catches:</strong></li>
+<li>Font rendering inconsistencies between sections</li>
+<li>Layout/alignment anomalies</li>
+<li>Semantic conflicts (letterhead from one organization, account numbers from another)</li>
+<li>Sophisticated forgeries that defeat ELA (documents recreated from scratch)</li>
+<li><strong>Output:</strong> Per-page anomaly flags with natural language descriptions</li>
+<li><strong>Model:</strong> Florence-2 or Moondream (0.5B parameters, runs on CPU, no API key, no GPU required)</li>
+<li><strong>Limitations:</strong> Slower than rule-based techniques (2-3 seconds per page). Confidence is lower than deterministic methods. Best used as a supplementary signal, not a primary detector.</li>
+</ul>
+<h2 id="webhook-payload">Webhook Payload<a class="headerlink" href="#webhook-payload" title="Permanent link">&para;</a></h2>
+<p>Results appear in <code>deliverable.enrichment.steps.document_integrity</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">{</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">&quot;deliverable&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="nt">&quot;enrichment&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">      </span><span class="nt">&quot;status&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;completed&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">      </span><span class="nt">&quot;steps&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">        </span><span class="nt">&quot;text_extract&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;status&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;completed&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;...&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;...&quot;</span><span class="w"> </span><span class="p">},</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">        </span><span class="nt">&quot;document_integrity&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">          </span><span class="nt">&quot;status&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;completed&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">          </span><span class="nt">&quot;analyzed_at&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;2026-03-15T10:30:00+00:00&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">          </span><span class="nt">&quot;verdict&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;suspicious&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">          </span><span class="nt">&quot;risk_score&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.87</span><span class="p">,</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">          </span><span class="nt">&quot;signals&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">            </span><span class="p">{</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">              </span><span class="nt">&quot;technique&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ela&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="w">              </span><span class="nt">&quot;severity&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;high&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="w">              </span><span class="nt">&quot;page&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span>
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="w">              </span><span class="nt">&quot;region&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;x&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">340</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;y&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">580</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;w&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">120</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;h&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">30</span><span class="p">},</span>
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="w">              </span><span class="nt">&quot;description&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Compression artifacts inconsistent with surrounding content near dollar amount&quot;</span>
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="w">            </span><span class="p">},</span>
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="w">            </span><span class="p">{</span>
+<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="w">              </span><span class="nt">&quot;technique&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;metadata&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="w">              </span><span class="nt">&quot;severity&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;medium&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="w">              </span><span class="nt">&quot;description&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Created with Adobe Acrobat Pro DC, last modified by an unidentified tool&quot;</span>
+<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="w">            </span><span class="p">},</span>
+<a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a><span class="w">            </span><span class="p">{</span>
+<a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="w">              </span><span class="nt">&quot;technique&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;benfords_law&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a><span class="w">              </span><span class="nt">&quot;severity&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;high&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a><span class="w">              </span><span class="nt">&quot;description&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Leading digit distribution in table on page 3 deviates significantly from expected (p=0.003, n=84)&quot;</span>
+<a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a><span class="w">            </span><span class="p">},</span>
+<a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a><span class="w">            </span><span class="p">{</span>
+<a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a><span class="w">              </span><span class="nt">&quot;technique&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;visual_model&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a><span class="w">              </span><span class="nt">&quot;severity&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;low&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a><span class="w">              </span><span class="nt">&quot;page&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span>
+<a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a><span class="w">              </span><span class="nt">&quot;description&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Font rendering near modified region appears inconsistent with page baseline&quot;</span>
+<a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a><span class="w">            </span><span class="p">}</span>
+<a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a><span class="w">          </span><span class="p">],</span>
+<a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a><span class="w">          </span><span class="nt">&quot;techniques_run&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ela&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;metadata&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;signature&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;benfords_law&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;visual_model&quot;</span><span class="p">],</span>
+<a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a><span class="w">          </span><span class="nt">&quot;pages_analyzed&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span>
+<a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a><span class="w">          </span><span class="nt">&quot;signature_status&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;none&quot;</span>
+<a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a><span class="w">        </span><span class="p">}</span>
+<a id="__codelineno-0-41" name="__codelineno-0-41" href="#__codelineno-0-41"></a><span class="w">      </span><span class="p">}</span>
+<a id="__codelineno-0-42" name="__codelineno-0-42" href="#__codelineno-0-42"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-0-43" name="__codelineno-0-43" href="#__codelineno-0-43"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-0-44" name="__codelineno-0-44" href="#__codelineno-0-44"></a><span class="p">}</span>
+</code></pre></div>
+<h3 id="verdict-values">Verdict Values<a class="headerlink" href="#verdict-values" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Verdict</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>clean</code></td>
+<td>No signals detected. Document appears unmodified.</td>
+</tr>
+<tr>
+<td><code>informational</code></td>
+<td>Minor signals detected (e.g. metadata inconsistencies that could be legitimate). Low risk.</td>
+</tr>
+<tr>
+<td><code>suspicious</code></td>
+<td>Multiple signals or high-severity signals detected. Manual review recommended.</td>
+</tr>
+<tr>
+<td><code>tampered</code></td>
+<td>Strong forensic evidence of modification (e.g. broken digital signature + ELA anomalies).</td>
+</tr>
+</tbody>
+</table>
+<p>The <code>risk_score</code> (0.0–1.0) is a weighted composite of all signals. Individual signals have their own <code>severity</code> (<code>low</code>, <code>medium</code>, <code>high</code>) so developers can apply their own thresholds.</p>
+<h3 id="thin-mode">Thin Mode<a class="headerlink" href="#thin-mode" title="Permanent link">&para;</a></h3>
+<p>In thin payload mode, the <code>signals</code> list is stripped. Summary fields (<code>verdict</code>, <code>risk_score</code>, <code>techniques_run</code>, <code>pages_analyzed</code>, <code>signature_status</code>) are always included.</p>
+<h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
+<h3 id="global-environment-variables">Global (Environment Variables)<a class="headerlink" href="#global-environment-variables" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SEMA_ENRICHMENT__INTEGRITY_ENABLED</code></td>
+<td><code>false</code></td>
+<td>Load forensic analysis engine in the job worker</td>
+</tr>
+<tr>
+<td><code>SEMA_ENRICHMENT__INTEGRITY_ENABLE_VISUAL_MODEL</code></td>
+<td><code>false</code></td>
+<td>Enable the AI visual anomaly detector (adds ~2-3s per page)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="per-inbox-enrichment-pipeline">Per-Inbox (Enrichment Pipeline)<a class="headerlink" href="#per-inbox-enrichment-pipeline" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">&quot;enabled&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span><span class="nt">&quot;steps&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;slug&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;text_extract&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;enabled&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">},</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;slug&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;document_integrity&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;enabled&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">  </span><span class="p">]</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="p">}</span>
+</code></pre></div>
+<p>The UI exposes this as a <strong>"Document integrity check"</strong> checkbox in inbox create/edit dialogs, with helper text: "Analyze documents for signs of tampering or fabrication. Results include a risk score and detailed signals."</p>
+<h2 id="architecture">Architecture<a class="headerlink" href="#architecture" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Location</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>IntegrityAnalyzer</code> port</td>
+<td><code>sema_core/ports/integrity_analyzer.py</code></td>
+<td>Abstract interface</td>
+</tr>
+<tr>
+<td><code>ForensicIntegrityAnalyzer</code></td>
+<td><code>adapters/enrichment/integrity.py</code></td>
+<td>Orchestrates all forensic techniques</td>
+</tr>
+<tr>
+<td><code>NoopIntegrityAnalyzer</code></td>
+<td><code>adapters/enrichment/noop_integrity.py</code></td>
+<td>No-op when disabled</td>
+</tr>
+<tr>
+<td><code>DocumentIntegrityHandler</code></td>
+<td><code>services/job_worker/handlers/document_integrity.py</code></td>
+<td>Job handler, aggregates signals into verdict</td>
+</tr>
+<tr>
+<td><code>DOCUMENT_INTEGRITY</code> job type</td>
+<td><code>sema_core/domain/entities/job.py</code></td>
+<td><code>JobType</code> enum value</td>
+</tr>
+<tr>
+<td>Factory</td>
+<td><code>adapters/enrichment/__init__.py</code></td>
+<td><code>create_integrity_analyzer()</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="internal-modules-within-the-adapter">Internal Modules (within the adapter)<a class="headerlink" href="#internal-modules-within-the-adapter" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Technique</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>_ela.py</code></td>
+<td>Error Level Analysis — render, re-compress, diff</td>
+</tr>
+<tr>
+<td><code>_metadata.py</code></td>
+<td>PDF/Office metadata inspection and consistency checks</td>
+</tr>
+<tr>
+<td><code>_signature.py</code></td>
+<td>Digital signature validation (pyhanko)</td>
+</tr>
+<tr>
+<td><code>_benfords.py</code></td>
+<td>Benford's Law analysis on extracted numeric data</td>
+</tr>
+<tr>
+<td><code>_visual.py</code></td>
+<td>Vision model inference (optional, gated by config)</td>
+</tr>
+</tbody>
+</table>
+<p>The handler reads the original document bytes from <code>RawStore</code> (not the extracted text) for ELA, metadata, and signature analysis. It reads table data from the completed <code>text_extract</code> job result for Benford's analysis.</p>
+<h2 id="dependencies">Dependencies<a class="headerlink" href="#dependencies" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Package</th>
+<th>Purpose</th>
+<th>Size</th>
+<th>Required</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pillow</td>
+<td>Image rendering and ELA</td>
+<td>~5MB</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>NumPy</td>
+<td>Pixel-level comparison</td>
+<td>Already installed</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>pikepdf or PyMuPDF</td>
+<td>PDF metadata and structure</td>
+<td>~15MB</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>pyhanko</td>
+<td>PDF signature verification</td>
+<td>~10MB</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>scipy</td>
+<td>Chi-squared test for Benford's</td>
+<td>Already installed</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>transformers + Florence-2/Moondream</td>
+<td>Visual anomaly detection</td>
+<td>~1GB</td>
+<td>Optional (gated by <code>INTEGRITY_ENABLE_VISUAL_MODEL</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>The visual model is the only heavy dependency and is optional. The core forensic techniques (ELA, metadata, Benford's, signatures) run with lightweight libraries.</p>
+<h2 id="pipeline-ordering">Pipeline Ordering<a class="headerlink" href="#pipeline-ordering" title="Permanent link">&para;</a></h2>
+<p>Document integrity should run after <code>text_extract</code> (needs table data for Benford's analysis) and after <code>language_detect</code> (future: language-aware visual model prompts). It can run in parallel with <code>pii_detect</code> and <code>sentiment</code> since they don't depend on each other.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Phase 0: text_extract
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>Phase 1: language_detect
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>Phase 2: pii_detect + sentiment + document_integrity  (parallel)
+</code></pre></div>
+<h2 id="deployment">Deployment<a class="headerlink" href="#deployment" title="Permanent link">&para;</a></h2>
+<p>Runs in-process in the existing job worker. No new infrastructure required. The optional visual model adds ~1GB to the container image and may need a memory bump on the Fargate task definition.</p>
+<h2 id="current-scope-v1">Current Scope (v1)<a class="headerlink" href="#current-scope-v1" title="Permanent link">&para;</a></h2>
+<p><strong>Included:</strong>
+- ELA on rendered PDF pages and uploaded images
+- PDF metadata forensics (creator, modifier, dates, fonts, incremental saves)
+- Digital signature validation
+- Benford's Law analysis on extracted table data
+- Composite verdict and risk score
+- Per-inbox enable/disable via enrichment pipeline config
+- UI toggle in create/edit inbox dialogs
+- Thin payload stripping (summary only, no signal list)</p>
+<p><strong>Not included (future):</strong>
+- Visual model (v1 ships without it; add in v2 when the core techniques are proven)
+- ELA heatmap image generation (store as attachment for visual inspection in admin UI)
+- Historical comparison ("this version vs the last version we received from this sender")
+- Configurable signal weights or per-technique enable/disable
+- Copy-paste / clone detection within documents
+- Aggregate integrity reporting across items/inboxes</p>
+<h2 id="related-docs">Related Docs<a class="headerlink" href="#related-docs" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="../enrichment/">Enrichment Pipeline</a> — enrichment layer architecture and phases</li>
+<li><a href="../pii-detection/">PII Detection</a> — PII detection (similar pattern: in-process, single toggle, structured output)</li>
+<li><a href="../architecture/">Architecture</a> — overall system architecture</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.expand", "content.code.copy", "toc.integrate"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.79ae519e.min.js"></script>
+      
+    
+  </body>
+</html>
