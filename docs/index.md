@@ -1,8 +1,12 @@
 # Sema: Architecture & Engineering Design
 
-Sema is **universal ingestion infrastructure for AI agents**. It provides secure Inboxes that accept content (files, emails, API submissions), run configurable enrichment pipelines, and deliver normalized events to downstream systems via webhooks.
+I'm [Alex Gibson](https://linkedin.com/in/alex-gibson) — founder, product person, and builder. This is a curated selection of engineering documentation from [Sema](https://docs.withsema.com), a product I designed and built: universal ingestion infrastructure for AI agents.
 
-These documents cover the system's architecture, enrichment pipeline design, and security features. They're written as living engineering documentation — used by the team for design decisions, onboarding, and AI-assisted development.
+Sema provides secure Inboxes that accept content (files, emails, API submissions), run configurable enrichment pipelines, and deliver normalized events to downstream systems via webhooks. It's a production SaaS on AWS, with Python and Node SDKs.
+
+These docs are a window into how I think about system design: Architecture decisions, trade-offs, and the "why" behind the engineering. They're pulled directly from the project's living documentation.
+
+These documents allow us to build faster and also within defined guardrails and constraints, both for humans and LLMs.
 
 ## System Design
 
